@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog API Simulator</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-analytics.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js"></script> 
+    
+    <style>
+        /* CSS Styling */
+          body {
+        font-family: 'Inter', sans-serif;
+        margin: 0;
+        padding: 0;
+        background-color: #f4f7f9; /* Light, calming background */
+        color: #333;
+        line-height: 1.6;
+        min-height: 100vh;
+        display: flex;
+        
+        justify-content: center;
+        align-items: flex-start;
+        padding: 40px 20px;
+    }
+
+    .container {
+        width: 100%;
+        max-width: 800px;
+        margin: 0;
+        background: #ffffff;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+    }
+
+    h1 {
+        font-size: 2.5em;
+        color: #1a202c;
+        margin-bottom: 20px;
+        border-bottom: 3px solid #4a90e2; /* Blue accent line */
+        padding-bottom: 10px;
+    }
+
+    h2 {
+        font-size: 1.5em;
+        color: #4a90e2;
+        margin-top: 30px;
+        margin-bottom: 15px;
+        border-bottom: 1px solid #e0e0e0;
+        padding-bottom: 8px;
+        font-weight: 600;
+    }
+
+    /* FORM STYLING */
+    form {
+        display: grid;
+        gap: 15px;
+        padding: 25px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        margin-bottom: 30px;
+        background-color: #f7f9fc;
+        transition: box-shadow 0.3s ease;
+    }
+    
+    form:focus-within {
+        box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.2); /* Subtle glow on focus */
+    }
+
+    input[type="text"], textarea {
+        padding: 12px 15px;
+        border: 2px solid #e2e8f0;
+        border-radius: 6px;
+        font-size: 1em;
+        transition: border-color 0.3s, box-shadow 0.3s;
+        resize: vertical;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+        border-color: #4a90e2;
+        outline: none;
+        box-shadow: 0 0 0 1px #4a90e2;
+    }
+    
+    textarea {
+        min-height: 120px;
+    }
+
+    /* BUTTON STYLING */
+    button#submit-btn {
+        padding: 12px 20px;
+        background-color: #4a90e2; /* Primary blue */
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 1em;
+        font-weight: 600;
+        transition: background-color 0.3s ease, transform 0.1s;
+    }
+
+    button#submit-btn:hover {
+        background-color: #357bd8;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(74, 144, 226, 0.3);
+    }
+    
+    /* POST LIST STYLING */
+    #posts-list {
+        display: grid;
+        gap: 20px;
+    }
+
+    .post-card {
+  border: 1px solid #e2e8f0;
+  padding: 20px;
+  border-radius: 12px;
+  background-color: #ffffff;
+  transition: all 0.3s ease;
+}
+
+.post-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+}
+
+    .post-card h3 {
+        margin-top: 0;
+        color: #1a202c;
+        font-size: 1.3em;
+        margin-bottom: 10px;
+    }
+
+    .post-card p {
+        font-size: 0.95em;
+        color: #555;
+        margin-bottom: 15px;
+    }
+
+    /* ACTION BUTTONS IN POST CARD */
+    .post-actions button {
+        margin-right: 10px;
+        padding: 8px 15px;
+        font-size: 0.85em;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: 500;
+        transition: opacity 0.3s;
+    }
+
+    .post-actions .edit-btn,
+.post-actions .delete-btn {
+  background: none;
+  border: none;
+  color: #555;
+  cursor: pointer;
+  font-size: 0.9em;
+}
+
+.post-actions .edit-btn:hover,
+.post-actions .delete-btn:hover {
+  color: #000;
+}
+    
+    /* Responsive adjustments for smaller screens */
+    @media (max-width: 600px) {
+        .container {
+            padding: 20px;
+            border-radius: 0;
+            box-shadow: none;
+        }
+        h1 {
+            font-size: 2em;
+        }
+        h2 {
+            font-size: 1.3em;
+        }
+        .post-actions button {
+            display: block;
+            width: 100%;
+            margin-bottom: 10px;
+            margin-right: 0;
+        }
+    }
+  .comments-section {
+  margin-top: 10px;
+}
+
+.comment-input {
+  width: 70%;
+  padding: 5px;
+  margin-right: 5px;
+}
+
+.add-comment-btn {
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.comments-list {
+  margin-top: 8px;
+  font-size: 0.9em;
+}
+    .post-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.avatar {
+  font-size: 1.5em;
+  margin-right: 10px;
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9em;
+}
+
+.time {
+  color: gray;
+  font-size: 0.8em;
+}
+
+.post-title {
+  margin: 5px 0;
+  font-size: 1.2em;
+}
+
+.post-content {
+  color: #444;
+  margin-bottom: 10px;
+}
+
+.post-actions {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid #eee;
+}
+
+.post-actions span {
+  cursor: pointer;
+  color: #555;
+  font-size: 0.9em;
+}
+
+.post-actions span:hover {
+  color: #1da1f2;
+  transform: scale(1.1);
+}   
+
+</style>
+      
+</head>
+<body>
+
+    <div class="container">
+        <h1>Blogsphere</h1>
+
+        <form id="blog-form">
+            <h2>✍️ Create/Edit Post</h2>
+            <input type="hidden" id="postId">
+            <input type="text" id="postTitle" placeholder="Post Title" required>
+            <textarea id="postContent" placeholder="Post Content" rows="5" required></textarea>
+            <button type="submit" id="submit-btn">Create Post</button>
+        </form>
+
+        <hr>
+
+        <h2>📰 Published Posts</h2>
+        <div id="posts-list">
+            </div>
+    </div>
+
+   <script type="module">
+  // Import Firebase modules
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+  import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, query, orderBy, increment } 
+    from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+  // Your Firebase Config
+  const firebaseConfig = {
+    apiKey: "AIzaSyBYeux7VaLSTXz5BBQl8FkFIWjz-KlSLvQ",
+    authDomain: "bloggerdev-818f2.firebaseapp.com",
+    projectId: "bloggerdev-818f2",
+    storageBucket: "bloggerdev-818f2.firebasestorage.app",
+    messagingSenderId: "982508298426",
+    appId: "1:982508298426:web:984559f91a4a23cba66283",
+    measurementId: "G-4BKFJKEP96"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // DOM elements
+  const blogForm = document.getElementById('blog-form');
+  const postIdInput = document.getElementById('postId');
+  const postTitleInput = document.getElementById('postTitle');
+  const postContentInput = document.getElementById('postContent');
+  const submitButton = document.getElementById('submit-btn');
+  const postsList = document.getElementById('posts-list');
+
+  const postsCollection = collection(db, "posts");
+
+  // -------- CREATE & UPDATE ----------
+  blogForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const title = postTitleInput.value;
+    const content = postContentInput.value;
+    const id = postIdInput.value;
+
+    try {
+      if (id) {
+        // UPDATE
+        const docRef = doc(db, "posts", id);
+        await updateDoc(docRef, {
+          title: title,
+          content: content,
+          updatedAt: serverTimestamp()
+        });
+        alert("Post updated!");
+      } else {
+        // CREATE
+        await addDoc(postsCollection, {
+          title: title,
+          content: content,
+          createdAt: serverTimestamp(),
+          likes: 0,
+          likedBy: []
+        });
+        alert("Post created!");
+      }
+
+      blogForm.reset();
+      postIdInput.value = "";
+      submitButton.textContent = "Create Post";
+
+    } catch (error) {
+      console.error(error);
+      alert("Error — check console.");
+    }
+  });
+
+  // ---------- READ (REAL-TIME) ----------
+  const q = query(postsCollection, orderBy("createdAt", "desc"));
+
+  onSnapshot(q, (snapshot) => {
+    postsList.innerHTML = "";
+    snapshot.forEach((docSnap) => {
+      const post = docSnap.data();
+
+      const div = document.createElement("div");
+      div.classList.add("post-card");
+
+      div.setAttribute("data-id", docSnap.id);
+
+div.innerHTML = `
+  <div class="post-header">
+    <div class="avatar">👤</div>
+    <div class="user-info">
+      <strong>User</strong>
+      <span class="time">Just now</span>
+    </div>
+  </div>
+
+  <h3 class="post-title">${post.title}</h3>
+  <p class="post-content">${post.content}</p>
+
+  <div class="post-actions">
+    <span class="like-btn">❤️like ${post.likes || 0}</span>
+    <span class="comment-btn">💬comments</span>
+    <span class="share-btn">🔗share</span>
+    <span class="save-btn">🔖save</span>
+    <span class="edit-btn" data-id="${docSnap.id}" data-title="${post.title}" data-content="${post.content}">📝 edit</span>
+    <span class="delete-btn" data-id="${docSnap.id}">🗑️delete</span>
+  </div>
+
+  <!-- ✅ COMMENT SECTION INSIDE -->
+  <div class="comments-section" style="display:none;">
+    <input type="text" class="comment-input" placeholder="Write a comment..." />
+    <button class="add-comment-btn">Post</button>
+    <div class="comments-list"></div>
+  </div>
+`;
+const commentsRef = collection(db, "posts", docSnap.id, "comments");
+
+onSnapshot(commentsRef, (snapshot) => {
+  const list = div.querySelector(".comments-list");
+  list.innerHTML = "";
+
+  snapshot.forEach(doc => {
+    const c = doc.data();
+    const p = document.createElement("p");
+    p.textContent = "• " + c.text;
+    list.appendChild(p);
+  });
+});
+
+
+      postsList.appendChild(div);
+    });
+
+    attachPostListeners();
+ 
+ attachLikeListeners(); });
+
+  // ---------- DELETE ----------
+  async function deletePost(id) {
+    if (confirm("Delete this post?")) {
+      const docRef = doc(db, "posts", id);
+      await deleteDoc(docRef);
+      alert("Post deleted!");
+    }
+  }
+ function attachLikeListeners() {
+  document.querySelectorAll(".like-btn").forEach(btn => {
+    btn.onclick = async (e) => {
+      const postCard = e.target.closest(".post-card");
+      const id = postCard.getAttribute("data-id");
+
+      const docRef = doc(db, "posts", id);
+
+      const docSnap = await getDoc(docRef);
+      const data = docSnap.data();
+
+      const user = "demoUser"; // temporary user
+
+      let likedBy = data.likedBy || [];
+
+      if (likedBy.includes(user)) {
+        // UNLIKE
+        likedBy = likedBy.filter(u => u !== user);
+
+        await updateDoc(docRef, {
+          likes: data.likes - 1,
+          likedBy: likedBy
+        });
+
+      } else {
+        // LIKE
+        likedBy.push(user);
+
+        await updateDoc(docRef, {
+          likes: data.likes + 1,
+          likedBy: likedBy
+        });
+      }
+    };
+  });
+}
+
+  // ---------- BUTTON LISTENERS ----------
+  function attachPostListeners() {
+    document.querySelectorAll(".edit-btn").forEach(btn => {
+      btn.onclick = (e) => {
+        const { id, title, content } = e.target.dataset;
+
+        postIdInput.value = id;
+        postTitleInput.value = title;
+        postContentInput.value = content;
+
+        submitButton.textContent = "Save Changes";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+    });}
+
+  
+   document.addEventListener("click", async (e) => {
+    // ✅ DELETE POST (ADD THIS)
+if (e.target.classList.contains("delete-btn")) {
+  const postCard = e.target.closest(".post-card");
+  const id = postCard.getAttribute("data-id");
+
+  deletePost(id);
+}
+
+  // ✅ TOGGLE COMMENT BOX
+   if (e.target.classList.contains("comment-btn")) {
+    const postCard = e.target.closest(".post-card");
+    const section = postCard.querySelector(".comments-section");
+
+    section.style.display =
+      section.style.display === "none" ? "block" : "none";
+  }
+
+  // ✅ ADD COMMENT
+const commentBtn = e.target.closest(".add-comment-btn");
+
+if (commentBtn) {
+  const postCard = commentBtn.closest(".post-card");
+  const input = postCard.querySelector(".comment-input");
+
+  const text = input.value.trim();
+  if (!text) return;
+
+  const id = postCard.getAttribute("data-id");
+
+  await addDoc(collection(db, "posts", id, "comments"), {
+    text: text,
+    createdAt: serverTimestamp()
+  });
+
+  input.value = "";
+}
+
+});
+</script>
+</body>
+</html>
